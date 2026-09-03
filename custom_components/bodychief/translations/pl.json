@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Zaloguj się na swoje konto bodychief.pl.",
+        "data": {
+          "username": "E-mail",
+          "password": "Hasło"
+        }
+      },
+      "reauth_confirm": {
+        "description": "Sesja dla {username} wygasła. Podaj hasło ponownie.",
+        "data": {
+          "password": "Hasło"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nie udało się połączyć z bodychief.pl.",
+      "invalid_auth": "Nieprawidłowy e-mail lub hasło. Po kilku nieudanych próbach serwis prosi o captchę, której ta integracja nie rozwiąże - zaloguj się wtedy najpierw na stronie."
+    },
+    "abort": {
+      "already_configured": "To konto jest już skonfigurowane.",
+      "reauth_successful": "Ponowne uwierzytelnienie powiodło się."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "menu_choice_available": {
+        "name": "Wybór menu dostępny"
+      },
+      "menu_choice_last_day": {
+        "name": "Ostatni dzień na wybór menu"
+      }
+    },
+    "calendar": {
+      "menu": {
+        "name": "Menu"
+      }
+    },
+    "sensor": {
+      "diet_end_date": {
+        "name": "Koniec diety"
+      },
+      "next_unplanned_day": {
+        "name": "Najbliższy niezaplanowany dzień"
+      },
+      "today_menu": {
+        "name": "Dzisiejsze menu"
+      },
+      "menu_choice_deadline": {
+        "name": "Termin wyboru menu"
+      }
+    }
+  },
+  "services": {
+    "select_dish": {
+      "name": "Wybierz danie",
+      "description": "Wybiera danie dla jednego posiłku w danym dniu dostawy.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Którego konta Body Chief użyć. Potrzebne tylko przy kilku kontach."
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dzień dostawy do zmiany. Musi być jeszcze w oknie edycji."
+        },
+        "meal": {
+          "name": "Posiłek",
+          "description": "Który posiłek dnia ustawić."
+        },
+        "dish_id": {
+          "name": "ID dania",
+          "description": "ID dania do wybrania, z listy dostępnej dla danego dnia."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_loaded_entry": {
+      "message": "Nie znaleziono załadowanego konta Body Chief."
+    },
+    "entry_required": {
+      "message": "Skonfigurowano kilka kont Body Chief; wskaż, którego użyć."
+    },
+    "no_active_order": {
+      "message": "Nie ma teraz aktywnego zamówienia Body Chief."
+    },
+    "day_not_editable": {
+      "message": "{date} nie jest dniem dostawy, którego menu można jeszcze zmienić."
+    },
+    "unknown_dish": {
+      "message": "Danie {dish_id} nie jest dostępne dla posiłku {meal} w dniu {date}."
+    },
+    "save_failed": {
+      "message": "Body Chief odrzucił zmianę: {error}"
+    }
+  }
+}

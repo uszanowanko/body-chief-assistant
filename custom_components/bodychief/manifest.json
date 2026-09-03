@@ -1,0 +1,13 @@
+{
+  "domain": "bodychief",
+  "name": "Body Chief",
+  "codeowners": ["@Uszanowanko"],
+  "config_flow": true,
+  "documentation": "https://github.com/Uszanowanko/body-chief-assistant",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Uszanowanko/body-chief-assistant/issues",
+  "quality_scale": "bronze",
+  "requirements": ["pypdf>=5.0.0"],
+  "version": "0.2.0"
+}

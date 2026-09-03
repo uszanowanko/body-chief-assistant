@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Sign in with your bodychief.pl account.",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "description": "The session for {username} expired. Enter the password again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to reach bodychief.pl.",
+      "invalid_auth": "Invalid email or password. Note that repeated failures make the site ask for a captcha, which this integration cannot solve - sign in on the website first if that happens."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "Body Chief was reauthenticated successfully."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "menu_choice_available": {
+        "name": "Menu choice available"
+      },
+      "menu_choice_last_day": {
+        "name": "Menu choice last day"
+      }
+    },
+    "calendar": {
+      "menu": {
+        "name": "Menu"
+      }
+    },
+    "sensor": {
+      "diet_end_date": {
+        "name": "Diet end date"
+      },
+      "next_unplanned_day": {
+        "name": "Next unplanned day"
+      },
+      "today_menu": {
+        "name": "Today menu"
+      },
+      "menu_choice_deadline": {
+        "name": "Menu choice deadline"
+      }
+    }
+  },
+  "services": {
+    "select_dish": {
+      "name": "Select dish",
+      "description": "Picks a dish for one meal of one delivery day.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Which Body Chief account to use. Only needed with more than one account configured."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Delivery day to change. Must still be inside the edit window."
+        },
+        "meal": {
+          "name": "Meal",
+          "description": "Which meal of the day to set."
+        },
+        "dish_id": {
+          "name": "Dish ID",
+          "description": "ID of the dish to pick. Available IDs come from the day's options in the Body Chief catalog."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_loaded_entry": {
+      "message": "No loaded Body Chief account was found."
+    },
+    "entry_required": {
+      "message": "Several Body Chief accounts are configured; specify which one to use."
+    },
+    "no_active_order": {
+      "message": "There is no active Body Chief order right now."
+    },
+    "day_not_editable": {
+      "message": "{date} is not a delivery day whose menu can still be changed."
+    },
+    "unknown_dish": {
+      "message": "Dish {dish_id} is not offered for {meal} on {date}."
+    },
+    "save_failed": {
+      "message": "Body Chief rejected the change: {error}"
+    }
+  }
+}

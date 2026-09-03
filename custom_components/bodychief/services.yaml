@@ -1,0 +1,29 @@
+select_dish:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: bodychief
+    date:
+      required: true
+      example: "2026-08-26"
+      selector:
+        date:
+    meal:
+      required: true
+      example: "Obiad"
+      selector:
+        select:
+          custom_value: true
+          options:
+            - "I śniadanie"
+            - "II śniadanie"
+            - "Obiad"
+            - "Podwieczorek"
+            - "Kolacja"
+    dish_id:
+      required: true
+      example: "12345"
+      selector:
+        text:
