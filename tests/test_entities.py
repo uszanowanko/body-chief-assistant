@@ -144,3 +144,12 @@ async def test_setup_retries_when_api_is_down(
     assert not await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_new_entities_exist(hass: HomeAssistant, setup_entry) -> None:
+    """Promotions, nutrition and the auto-pick timer are exposed."""
+    ids = {s.entity_id for s in hass.states.async_all()}
+    for suffix in ("best_promotion", "next_promotion", "automatic_menu_choice", "today_calories"):
+        assert any(i.startswith("sensor.") and i.endswith(suffix) for i in ids), (suffix, ids)
+    auto = next(s for s in hass.states.async_all() if s.entity_id.endswith("automatic_menu_choice"))
+    assert auto.attributes["enabled"] is True

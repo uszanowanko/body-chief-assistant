@@ -2,10 +2,16 @@
   "config": {
     "step": {
       "user": {
-        "description": "Sign in with your bodychief.pl account.",
+        "description": "Sign in with your bodychief.pl account (e-mail and password).",
         "data": {
           "username": "Email",
           "password": "Password"
+        }
+      },
+      "code": {
+        "description": "Body Chief sent a one-time code to {email}. Enter it to trust this Home Assistant.",
+        "data": {
+          "code": "Code"
         }
       },
       "reauth_confirm": {
@@ -17,11 +23,32 @@
     },
     "error": {
       "cannot_connect": "Failed to reach bodychief.pl.",
-      "invalid_auth": "Invalid email or password. Note that repeated failures make the site ask for a captcha, which this integration cannot solve - sign in on the website first if that happens."
+      "invalid_auth": "Invalid email or password. Repeated failures lock the account for a while.",
+      "invalid_code": "The code was not accepted."
     },
     "abort": {
       "already_configured": "This account is already set up.",
       "reauth_successful": "Body Chief was reauthenticated successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Menu suggestions",
+        "data": {
+          "auto_pick": "Pick forgotten meals automatically",
+          "auto_pick_lead_minutes": "Minutes before the deadline",
+          "exclude_allergens": "Allergens to avoid",
+          "exclude_words": "Words to avoid in dish names",
+          "prefer_words": "Words to prefer in dish names"
+        },
+        "data_description": {
+          "auto_pick": "Shortly before the choice closes, meals still unpicked are chosen from your history and healthy-eating rules.",
+          "exclude_allergens": "Comma separated, e.g. orzechy, seler",
+          "exclude_words": "Comma separated, e.g. wątróbka, buraczki",
+          "prefer_words": "Comma separated, e.g. łosoś, curry"
+        }
+      }
     }
   },
   "entity": {
@@ -50,6 +77,27 @@
       },
       "menu_choice_deadline": {
         "name": "Menu choice deadline"
+      },
+      "auto_pick": {
+        "name": "Automatic menu choice"
+      },
+      "promotion": {
+        "name": "Best promotion"
+      },
+      "next_promotion": {
+        "name": "Next promotion"
+      },
+      "today_kcal": {
+        "name": "Today calories"
+      },
+      "today_protein": {
+        "name": "Today protein"
+      },
+      "today_fat": {
+        "name": "Today fat"
+      },
+      "today_carbs": {
+        "name": "Today carbohydrates"
       }
     }
   },
@@ -72,7 +120,189 @@
         },
         "dish_id": {
           "name": "Dish ID",
-          "description": "ID of the dish to pick. Available IDs come from the day's options in the Body Chief catalog."
+          "description": "ID of the dish, from get_menu_options."
+        }
+      }
+    },
+    "get_menu_options": {
+      "name": "Get menu options",
+      "description": "Returns, for each day and meal, the dishes of your diet with macros, dishes of other diets that can be added, and a suggestion based on your history.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Which Body Chief account to use. Only needed with more than one account configured."
+        },
+        "dates": {
+          "name": "Dates",
+          "description": "Specific days. Overrides start date and days."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "First day; defaults to the next day without a choice."
+        },
+        "days": {
+          "name": "Days",
+          "description": "How many delivery days to cover."
+        },
+        "meals": {
+          "name": "Meals",
+          "description": "Only these meals."
+        },
+        "include_addons": {
+          "name": "Include add-ons",
+          "description": "Also list meals from other diets (paid)."
+        },
+        "addon_limit": {
+          "name": "Add-on limit",
+          "description": "Maximum add-ons per meal."
+        },
+        "only_editable": {
+          "name": "Only editable days",
+          "description": "Skip days whose menu can no longer change."
+        }
+      }
+    },
+    "select_dishes": {
+      "name": "Select dishes",
+      "description": "Picks several dishes at once, possibly across days.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Which Body Chief account to use. Only needed with more than one account configured."
+        },
+        "selections": {
+          "name": "Selections",
+          "description": "List of {date, meal, dish_id}."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Only check with the shop, change nothing."
+        }
+      }
+    },
+    "auto_select": {
+      "name": "Auto select",
+      "description": "Picks the suggested dishes for days still without a choice.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Which Body Chief account to use. Only needed with more than one account configured."
+        },
+        "dates": {
+          "name": "Dates",
+          "description": "Days to fill; defaults to every day without a choice."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Only show what would be picked."
+        },
+        "overwrite": {
+          "name": "Overwrite",
+          "description": "Replace existing choices too."
+        }
+      }
+    },
+    "add_addon_meal": {
+      "name": "Add meal from another diet",
+      "description": "Adds a paid meal from another diet to a delivery day. Without confirm only the price is checked; after confirm the change waits for payment on the website.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Which Body Chief account to use. Only needed with more than one account configured."
+        },
+        "items": {
+          "name": "Items",
+          "description": "List of {date, meal, diet_id, dish_id, quantity}."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Delivery day."
+        },
+        "meal": {
+          "name": "Meal",
+          "description": "Meal slot of the add-on."
+        },
+        "diet_id": {
+          "name": "Diet ID",
+          "description": "Diet the dish comes from."
+        },
+        "dish_id": {
+          "name": "Dish ID",
+          "description": "Dish to add."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "How many portions."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Actually create the change (payment stays with you)."
+        }
+      }
+    },
+    "rate_dish": {
+      "name": "Rate dish",
+      "description": "Stores your rating of a dish (1-5) to improve suggestions.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Which Body Chief account to use. Only needed with more than one account configured."
+        },
+        "title": {
+          "name": "Dish",
+          "description": "Dish name."
+        },
+        "rating": {
+          "name": "Rating",
+          "description": "1 to 5."
+        }
+      }
+    },
+    "prepare_order": {
+      "name": "Prepare order",
+      "description": "Prices a new diet period and, with confirm, puts it in a cart. Never pays.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Which Body Chief account to use. Only needed with more than one account configured."
+        },
+        "diet": {
+          "name": "Diet",
+          "description": "Diet name or id; defaults to the current diet."
+        },
+        "kcal": {
+          "name": "Calories",
+          "description": "Calorie level; defaults to the current one."
+        },
+        "meals": {
+          "name": "Meals",
+          "description": "Meal slots; defaults to the current set."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Number of delivery days."
+        },
+        "weekdays": {
+          "name": "Weekdays",
+          "description": "E.g. \"wt-pt\", \"pn,śr,pt\" or a list."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "Defaults to the day after the current diet."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Create the cart."
+        }
+      }
+    },
+    "get_promotions": {
+      "name": "Get promotions",
+      "description": "Returns current and announced promotions.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Which Body Chief account to use. Only needed with more than one account configured."
         }
       }
     }
@@ -95,6 +325,9 @@
     },
     "save_failed": {
       "message": "Body Chief rejected the change: {error}"
+    },
+    "change_rejected": {
+      "message": "{error}"
     }
   }
 }

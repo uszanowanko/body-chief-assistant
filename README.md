@@ -3,7 +3,12 @@
 Home Assistant integration for [Body Chief](https://bodychief.pl), a Polish diet-catering
 service. It surfaces your running diet order, what is being delivered each day, and — for
 "Wybór Menu" diets, where you pick each meal yourself — which upcoming days still need
-choices, plus an action to make those choices from an automation.
+choices, plus actions to plan the menu, add meals from other diets and prepare a new
+order (up to the cart: paying always stays with you).
+
+Since November 2026 bodychief.pl runs on a new shop. The integration signs in to the new
+shop and, while orders bought earlier are still running, also to the old system, and
+merges both into one timeline.
 
 > Body Chief publishes no API. This integration talks to the private API used by
 > bodychief.pl, reverse-engineered from a browser session. It can break without notice.
@@ -18,7 +23,11 @@ choices, plus an action to make those choices from an automation.
 | `binary_sensor.body_chief_menu_choice_available` | On while any day is still open for choosing and has meals left to pick. Attributes: which days, how many. |
 | `binary_sensor.body_chief_menu_choice_last_day` | On during the final day to pick, before the default meal is sent. Attributes: delivery date, exact deadline, missing meals. |
 | `sensor.body_chief_menu_choice_deadline` | Timestamp when the next outstanding choice closes, so Home Assistant shows it as a relative time. |
-| `calendar.body_chief_menu` | One all-day event per delivery day; the description lists all five meals. |
+| `calendar.body_chief_menu` | One all-day event per delivery day; the description lists the meals, add-ons, daily kcal/protein/fat/carbs and the choice deadline if a choice is still open. |
+| `sensor.body_chief_today_calories`, `_today_protein`, `_today_fat`, `_today_carbohydrates` | Nutrition of today's delivery at your calorie level; tomorrow's values are in the attributes. |
+| `sensor.body_chief_best_promotion` | Best current discount (%). Attributes: code, end date, all active and announced promotions. |
+| `sensor.body_chief_next_promotion` | Start of the next announced promotion. |
+| `sensor.body_chief_automatic_menu_choice` | When the auto-pick runs next (see below). Attributes: enabled, lead time, history size. |
 
 Entities become unavailable between diet periods, when the account has no running or
 upcoming order.
@@ -38,10 +47,26 @@ directory and restart.
 ## Configuration
 
 *Settings → Devices & Services → Add Integration → Body Chief*, then sign in with your
-bodychief.pl email and password. Credentials are stored in the config entry and used to
-re-login when the hour-long API token expires.
+bodychief.pl email and password. When the shop sees a new device it e-mails a one-time
+code; the flow asks for it. The session is kept in the config entry, so the password is
+only re-sent when the session can no longer be renewed.
 
-If the password changes, Home Assistant starts a reauth flow automatically.
+If the password changes, Home Assistant starts a reauth flow automatically. Entries
+created before the new shop are migrated: the stored password keeps serving the old
+system's remaining orders.
+
+**Options** (*Configure*): automatic choice on/off, how many minutes before the deadline
+(default 10), allergens and words to avoid, and words to prefer. These rules, together
+with the history of what you ate (imported once from the old system's last year), drive
+every suggestion.
+
+### Automatic choice
+
+If a day still has meals without a choice shortly before its deadline, the integration
+picks them the same way the menu suggestion does: your history (favourites, recent
+repeats) plus healthy-eating rules (protein, vegetables, variety, calorie balance across
+the day). Only empty slots are filled, never your own choices. A persistent notification
+and the `bodychief_auto_selected` event report what was chosen.
 
 ## Data updates
 
@@ -69,9 +94,18 @@ the website a couple of times. Use the *Reload* action or the `homeassistant.upd
 action if you want fresh data sooner; changes made through `bodychief.select_dish` refresh
 automatically.
 
-## Action: `bodychief.select_dish`
+## Actions
 
-Picks a dish for one meal of one delivery day.
+| Action | What it does |
+| --- | --- |
+| `bodychief.get_menu_options` | For each day and meal: your diet's dishes with macros, meals of other diets you can add (price, macros) and a suggestion with day totals. Returns data. |
+| `bodychief.select_dishes` | Picks several dishes at once (`selections: [{date, meal, dish_id}]`), across days; `dry_run` checks only. |
+| `bodychief.select_dish` | Picks one dish for one meal of one day. |
+| `bodychief.auto_select` | Applies the suggestion to days still without a choice. |
+| `bodychief.add_addon_meal` | Adds a paid meal from another diet. Without `confirm` it only returns the price; confirmed changes wait for payment on the website. |
+| `bodychief.rate_dish` | Stores a 1–5 rating that steers future suggestions. |
+| `bodychief.prepare_order` | "20 days, Tue–Fri": picks the variant and the delivery days, returns the price, and with `confirm` creates a cart. It never pays. |
+| `bodychief.get_promotions` | Current and announced promotions. |
 
 ```yaml
 action: bodychief.select_dish
@@ -81,9 +115,19 @@ data:
   dish_id: "12345"
 ```
 
-`dish_id` values come from the day's options in the Body Chief catalog. The action
-validates that the day is still editable and that the dish is offered for that meal on
-that date, and it preserves your other choices when saving.
+`dish_id` values come from `get_menu_options`. Changes are validated (the day is still
+editable, the dish is on offer) and sent to whichever system owns the day; your other
+choices are kept.
+
+### Ordering in natural language with Claude
+
+`skills/bodychief/SKILL.md` is a Claude skill that turns "wybieramy 3 dni" into tables of
+options with macros plus a proposal, and "dodaj mi dietę na 20 dni, wt-pt" into a cart.
+Copy it to `~/.claude/skills/bodychief/` and give Claude a Home Assistant MCP server.
+
+The new shop keeps the cart id only in the browser, so `prepare_order` returns a
+`browser_snippet` that makes a signed-in bodychief.pl tab adopt the cart and open
+`/koszyk`. Address, consents and payment stay with you.
 
 ### Example automation
 
@@ -124,7 +168,9 @@ be reminded once at some point during the closing day.
   up once it starts within that window. The single-value "current diet" sensors follow the
   earliest running order and roll over to the next one when it ends
   (`concurrent_diets` attribute shows how many are active).
-- **Meals for past days come from a PDF.** The API exposes structured data only for days
+- **New orders have no menu yet.** A cart from `prepare_order` leaves every meal open
+  (the shop's default); choose later or let the automatic choice do it.
+- **Old-system meals for past days come from a PDF.** The API exposes structured data only for days
   still inside the edit window; everything else (including today) is parsed out of the
   order's menu document, so a layout change upstream can break those dish titles.
 - **No captcha handling.** After a few failed logins bodychief.pl demands a captcha; sign
