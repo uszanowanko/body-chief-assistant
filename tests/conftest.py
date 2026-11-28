@@ -115,11 +115,35 @@ def config_entry() -> MockConfigEntry:
 
 
 @pytest.fixture
-def mock_client(data: BodyChiefData):
-    """Patch the API client used by the integration."""
+def mock_catalog():
+    """The public shop catalogue (menus, promotions); no network in tests."""
+    with patch("custom_components.bodychief.Catalog", autospec=True) as mock:
+        catalog = mock.return_value
+        catalog.async_promotions = AsyncMock(return_value=[])
+        catalog.async_diet_products = AsyncMock(return_value=[])
+        catalog.async_day_dishes = AsyncMock(return_value=[])
+        catalog.async_range_dishes = AsyncMock(return_value={})
+        catalog.async_addon_offers = AsyncMock(return_value=[])
+        catalog.async_product_details = AsyncMock(return_value={})
+        yield catalog
+
+
+@pytest.fixture
+def mock_account():
+    """The new shop account: no orders there unless a test adds some."""
+    with patch("custom_components.bodychief.AccountClient", autospec=True) as mock:
+        account = mock.return_value
+        account.async_get_data = AsyncMock(return_value=None)
+        yield account
+
+
+@pytest.fixture
+def mock_client(data: BodyChiefData, mock_catalog, mock_account):
+    """Patch the old-system API client used by the integration."""
     with patch("custom_components.bodychief.BodyChiefApiClient", autospec=True) as mock:
         client = mock.return_value
         client.async_login = AsyncMock(return_value=None)
         client.async_get_data = AsyncMock(return_value=data)
         client.async_set_dishes = AsyncMock(return_value=None)
+        client.async_get_orders = AsyncMock(return_value=[])
         yield client

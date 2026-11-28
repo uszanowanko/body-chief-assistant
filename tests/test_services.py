@@ -92,7 +92,7 @@ async def test_select_dish_surfaces_api_failure(
 async def test_select_dish_without_active_order(
     hass: HomeAssistant, setup_entry, mock_client
 ) -> None:
-    setup_entry.runtime_data.data = None
+    setup_entry.runtime_data.coordinator.data = None
     with pytest.raises(ServiceValidationError):
         await _call(hass, date="2026-08-26", meal="Obiad", dish_id="23")
 
@@ -133,19 +133,25 @@ async def test_select_dish_only_resubmits_the_owning_order(
         orders=[week, ahead],
         days=[
             DayMenu(
-                day=date(2026, 8, 25), meals={3: meal}, day_id="900",
-                editable=True, selections={1: "0", 2: "0", 3: "0", 4: "0", 5: "0"},
+                day=date(2026, 8, 25),
+                meals={3: meal},
+                day_id="900",
+                editable=True,
+                selections={1: "0", 2: "0", 3: "0", 4: "0", 5: "0"},
                 order=week,
             ),
             DayMenu(
-                day=date(2026, 9, 2), meals={3: meal}, day_id="950",
-                editable=True, selections={1: "0", 2: "0", 3: "0", 4: "0", 5: "0"},
+                day=date(2026, 9, 2),
+                meals={3: meal},
+                day_id="950",
+                editable=True,
+                selections={1: "0", 2: "0", 3: "0", 4: "0", 5: "0"},
                 order=ahead,
             ),
         ],
         catalog={date(2026, 9, 2): {3: [Dish("77", "Opcja", "", "", "", "", "")]}},
     )
-    setup_entry.runtime_data.data = data
+    setup_entry.runtime_data.coordinator.data = data
 
     await _call(hass, date="2026-09-02", meal="Obiad", dish_id="77")
 

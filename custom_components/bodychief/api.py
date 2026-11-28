@@ -138,6 +138,12 @@ class DayMenu:
     """Slot -> chosen dish id, ``"0"`` when nothing was picked. Editable days only."""
     order: Order | None = None
     """The order this delivery day belongs to; set once the data is assembled."""
+    deadline: datetime | None = None
+    """Exact choice cutoff when the backend publishes one (new system)."""
+    raw: dict[str, Any] | None = field(default=None, repr=False)
+    """The new system's diet-day object, needed to build a change request."""
+    addons: list[Meal] = field(default_factory=list)
+    """Meals added from other diets (new system only)."""
 
     @property
     def unplanned_slots(self) -> list[int]:
@@ -160,7 +166,7 @@ class DayMenu:
         """When choosing for this day closes; ``None`` once it is not editable."""
         if not self.editable:
             return None
-        return menu_choice_deadline(self.day)
+        return self.deadline or menu_choice_deadline(self.day)
 
     def is_last_choice_day(self, now: datetime) -> bool:
         """True while ``now`` falls on the final calendar day for choosing.
@@ -191,6 +197,14 @@ class Order:
     editable: bool
     can_change_dish: bool
     price_per_day: str
+    source: str = "legacy"
+    """``legacy`` (webapi.bodychief.pl) or ``new`` (the Medusa shop since 11.2026)."""
+    diet_plan_id: str | None = None
+    product_id: str | None = None
+    diet_id: int | None = None
+    """``bc_diet_id`` of the menu service, when known."""
+    kcal: int | None = None
+    bc_kcal_id: int | None = None
 
     @property
     def is_active(self) -> bool:
@@ -448,9 +462,7 @@ class BodyChiefApiClient:
         orders = await self.async_get_orders()
         today = date.today()
         running = [o for o in orders if o.start_date <= today <= o.end_date]
-        upcoming = sorted(
-            (o for o in orders if o.start_date > today), key=lambda o: o.start_date
-        )
+        upcoming = sorted((o for o in orders if o.start_date > today), key=lambda o: o.start_date)
         selected = running + upcoming[:1]
         return sorted(selected, key=lambda o: o.start_date)
 

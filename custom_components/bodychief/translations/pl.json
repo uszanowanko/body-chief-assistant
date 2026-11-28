@@ -2,26 +2,53 @@
   "config": {
     "step": {
       "user": {
-        "description": "Zaloguj się na swoje konto bodychief.pl.",
+        "description": "Zaloguj się kontem bodychief.pl (e-mail i hasło).",
         "data": {
           "username": "E-mail",
           "password": "Hasło"
         }
       },
+      "code": {
+        "description": "Body Chief wysłał jednorazowy kod na {email}. Wpisz go, aby zaufać temu Home Assistantowi.",
+        "data": {
+          "code": "Kod"
+        }
+      },
       "reauth_confirm": {
-        "description": "Sesja dla {username} wygasła. Podaj hasło ponownie.",
+        "description": "Sesja konta {username} wygasła. Wpisz hasło ponownie.",
         "data": {
           "password": "Hasło"
         }
       }
     },
     "error": {
-      "cannot_connect": "Nie udało się połączyć z bodychief.pl.",
-      "invalid_auth": "Nieprawidłowy e-mail lub hasło. Po kilku nieudanych próbach serwis prosi o captchę, której ta integracja nie rozwiąże - zaloguj się wtedy najpierw na stronie."
+      "cannot_connect": "Nie można połączyć się z bodychief.pl.",
+      "invalid_auth": "Nieprawidłowy e-mail lub hasło. Kolejne błędy na chwilę blokują konto.",
+      "invalid_code": "Kod nie został przyjęty."
     },
     "abort": {
       "already_configured": "To konto jest już skonfigurowane.",
-      "reauth_successful": "Ponowne uwierzytelnienie powiodło się."
+      "reauth_successful": "Ponowne logowanie powiodło się."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Propozycje menu",
+        "data": {
+          "auto_pick": "Wybieraj zapomniane posiłki automatycznie",
+          "auto_pick_lead_minutes": "Ile minut przed terminem",
+          "exclude_allergens": "Alergeny do unikania",
+          "exclude_words": "Słowa do unikania w nazwach dań",
+          "prefer_words": "Preferowane słowa w nazwach dań"
+        },
+        "data_description": {
+          "auto_pick": "Tuż przed końcem wyboru posiłki bez wyboru są dobierane na podstawie historii i zasad zdrowego żywienia.",
+          "exclude_allergens": "Po przecinku, np. orzechy, seler",
+          "exclude_words": "Po przecinku, np. wątróbka, buraczki",
+          "prefer_words": "Po przecinku, np. łosoś, curry"
+        }
+      }
     }
   },
   "entity": {
@@ -30,7 +57,7 @@
         "name": "Wybór menu dostępny"
       },
       "menu_choice_last_day": {
-        "name": "Ostatni dzień na wybór menu"
+        "name": "Ostatni dzień wyboru menu"
       }
     },
     "calendar": {
@@ -43,20 +70,41 @@
         "name": "Koniec diety"
       },
       "next_unplanned_day": {
-        "name": "Najbliższy niezaplanowany dzień"
+        "name": "Następny dzień bez wyboru"
       },
       "today_menu": {
         "name": "Dzisiejsze menu"
       },
       "menu_choice_deadline": {
         "name": "Termin wyboru menu"
+      },
+      "auto_pick": {
+        "name": "Automatyczny wybór menu"
+      },
+      "promotion": {
+        "name": "Najlepsza promocja"
+      },
+      "next_promotion": {
+        "name": "Następna promocja"
+      },
+      "today_kcal": {
+        "name": "Kalorie dziś"
+      },
+      "today_protein": {
+        "name": "Białko dziś"
+      },
+      "today_fat": {
+        "name": "Tłuszcz dziś"
+      },
+      "today_carbs": {
+        "name": "Węglowodany dziś"
       }
     }
   },
   "services": {
     "select_dish": {
       "name": "Wybierz danie",
-      "description": "Wybiera danie dla jednego posiłku w danym dniu dostawy.",
+      "description": "Wybiera danie na jeden posiłek jednego dnia.",
       "fields": {
         "config_entry_id": {
           "name": "Konto",
@@ -64,15 +112,197 @@
         },
         "date": {
           "name": "Data",
-          "description": "Dzień dostawy do zmiany. Musi być jeszcze w oknie edycji."
+          "description": "Dzień dostawy, w którym wciąż można zmienić menu."
         },
         "meal": {
           "name": "Posiłek",
-          "description": "Który posiłek dnia ustawić."
+          "description": "Który posiłek ustawić."
         },
         "dish_id": {
           "name": "ID dania",
-          "description": "ID dania do wybrania, z listy dostępnej dla danego dnia."
+          "description": "ID dania z get_menu_options."
+        }
+      }
+    },
+    "get_menu_options": {
+      "name": "Pobierz opcje menu",
+      "description": "Dla każdego dnia i posiłku zwraca dania z Twojej diety z makro, dania z innych diet do dokupienia i propozycję na podstawie historii.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Którego konta Body Chief użyć. Potrzebne tylko przy kilku kontach."
+        },
+        "dates": {
+          "name": "Daty",
+          "description": "Konkretne dni. Zastępuje datę startu i liczbę dni."
+        },
+        "start_date": {
+          "name": "Data startu",
+          "description": "Pierwszy dzień; domyślnie najbliższy dzień bez wyboru."
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Ile dni dostaw objąć."
+        },
+        "meals": {
+          "name": "Posiłki",
+          "description": "Tylko te posiłki."
+        },
+        "include_addons": {
+          "name": "Z dodatkami",
+          "description": "Pokaż też posiłki z innych diet (płatne)."
+        },
+        "addon_limit": {
+          "name": "Limit dodatków",
+          "description": "Maksymalnie dodatków na posiłek."
+        },
+        "only_editable": {
+          "name": "Tylko edytowalne",
+          "description": "Pomiń dni, których nie da się już zmienić."
+        }
+      }
+    },
+    "select_dishes": {
+      "name": "Wybierz dania",
+      "description": "Wybiera kilka dań naraz, także w różnych dniach.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Którego konta Body Chief użyć. Potrzebne tylko przy kilku kontach."
+        },
+        "selections": {
+          "name": "Wybory",
+          "description": "Lista {date, meal, dish_id}."
+        },
+        "dry_run": {
+          "name": "Na próbę",
+          "description": "Tylko sprawdź w sklepie, niczego nie zmieniaj."
+        }
+      }
+    },
+    "auto_select": {
+      "name": "Wybierz automatycznie",
+      "description": "Wybiera proponowane dania na dni bez wyboru.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Którego konta Body Chief użyć. Potrzebne tylko przy kilku kontach."
+        },
+        "dates": {
+          "name": "Daty",
+          "description": "Dni do uzupełnienia; domyślnie wszystkie bez wyboru."
+        },
+        "dry_run": {
+          "name": "Na próbę",
+          "description": "Tylko pokaż, co zostałoby wybrane."
+        },
+        "overwrite": {
+          "name": "Nadpisz",
+          "description": "Zastąp też istniejące wybory."
+        }
+      }
+    },
+    "add_addon_meal": {
+      "name": "Dodaj posiłek z innej diety",
+      "description": "Dodaje płatny posiłek z innej diety do dnia dostawy. Bez confirm tylko wycenia; po confirm zmiana czeka na płatność na stronie.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Którego konta Body Chief użyć. Potrzebne tylko przy kilku kontach."
+        },
+        "items": {
+          "name": "Pozycje",
+          "description": "Lista {date, meal, diet_id, dish_id, quantity}."
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dzień dostawy."
+        },
+        "meal": {
+          "name": "Posiłek",
+          "description": "Posiłek dodatku."
+        },
+        "diet_id": {
+          "name": "ID diety",
+          "description": "Dieta, z której pochodzi danie."
+        },
+        "dish_id": {
+          "name": "ID dania",
+          "description": "Danie do dodania."
+        },
+        "quantity": {
+          "name": "Ilość",
+          "description": "Ile porcji."
+        },
+        "confirm": {
+          "name": "Potwierdź",
+          "description": "Utwórz zmianę (płatność zostaje po Twojej stronie)."
+        }
+      }
+    },
+    "rate_dish": {
+      "name": "Oceń danie",
+      "description": "Zapisuje ocenę dania (1-5), żeby lepiej dobierać propozycje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Którego konta Body Chief użyć. Potrzebne tylko przy kilku kontach."
+        },
+        "title": {
+          "name": "Danie",
+          "description": "Nazwa dania."
+        },
+        "rating": {
+          "name": "Ocena",
+          "description": "Od 1 do 5."
+        }
+      }
+    },
+    "prepare_order": {
+      "name": "Przygotuj zamówienie",
+      "description": "Wycenia nowy okres diety, a z confirm wkłada go do koszyka. Nigdy nie płaci.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Którego konta Body Chief użyć. Potrzebne tylko przy kilku kontach."
+        },
+        "diet": {
+          "name": "Dieta",
+          "description": "Nazwa lub ID diety; domyślnie obecna."
+        },
+        "kcal": {
+          "name": "Kalorie",
+          "description": "Kaloryczność; domyślnie obecna."
+        },
+        "meals": {
+          "name": "Posiłki",
+          "description": "Posiłki; domyślnie obecny zestaw."
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Liczba dni dostaw."
+        },
+        "weekdays": {
+          "name": "Dni tygodnia",
+          "description": "Np. \"wt-pt\", \"pn,śr,pt\" albo lista."
+        },
+        "start_date": {
+          "name": "Data startu",
+          "description": "Domyślnie dzień po końcu obecnej diety."
+        },
+        "confirm": {
+          "name": "Potwierdź",
+          "description": "Utwórz koszyk."
+        }
+      }
+    },
+    "get_promotions": {
+      "name": "Pobierz promocje",
+      "description": "Zwraca bieżące i zapowiedziane promocje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Którego konta Body Chief użyć. Potrzebne tylko przy kilku kontach."
         }
       }
     }
@@ -88,13 +318,16 @@
       "message": "Nie ma teraz aktywnego zamówienia Body Chief."
     },
     "day_not_editable": {
-      "message": "{date} nie jest dniem dostawy, którego menu można jeszcze zmienić."
+      "message": "{date} nie jest dniem, którego menu da się jeszcze zmienić."
     },
     "unknown_dish": {
-      "message": "Danie {dish_id} nie jest dostępne dla posiłku {meal} w dniu {date}."
+      "message": "Danie {dish_id} nie jest dostępne na {meal} w dniu {date}."
     },
     "save_failed": {
       "message": "Body Chief odrzucił zmianę: {error}"
+    },
+    "change_rejected": {
+      "message": "{error}"
     }
   }
 }

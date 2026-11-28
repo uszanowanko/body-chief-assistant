@@ -27,3 +27,192 @@ select_dish:
       example: "12345"
       selector:
         text:
+
+get_menu_options:
+  fields:
+    config_entry_id: &entry
+      required: false
+      selector:
+        config_entry:
+          integration: bodychief
+    dates:
+      required: false
+      example: ["2026-11-24", "2026-11-25"]
+      selector:
+        object:
+    start_date:
+      required: false
+      selector:
+        date:
+    days:
+      required: false
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 14
+          mode: box
+    meals: &meals
+      required: false
+      example: ["Obiad", "Kolacja"]
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options:
+            - "I śniadanie"
+            - "II śniadanie"
+            - "Obiad"
+            - "Podwieczorek"
+            - "Kolacja"
+    include_addons:
+      required: false
+      default: true
+      selector:
+        boolean:
+    addon_limit:
+      required: false
+      default: 6
+      selector:
+        number:
+          min: 0
+          max: 30
+          mode: box
+    only_editable:
+      required: false
+      default: true
+      selector:
+        boolean:
+
+select_dishes:
+  fields:
+    config_entry_id: *entry
+    selections:
+      required: true
+      example: '[{"date": "2026-11-24", "meal": "Obiad", "dish_id": "123"}]'
+      selector:
+        object:
+    dry_run: &dry_run
+      required: false
+      default: false
+      selector:
+        boolean:
+
+auto_select:
+  fields:
+    config_entry_id: *entry
+    dates:
+      required: false
+      selector:
+        object:
+    dry_run: *dry_run
+    overwrite:
+      required: false
+      default: false
+      selector:
+        boolean:
+
+add_addon_meal:
+  fields:
+    config_entry_id: *entry
+    items:
+      required: false
+      example: '[{"date": "2026-11-24", "meal": "II śniadanie", "diet_id": 12, "dish_id": "456"}]'
+      selector:
+        object:
+    date:
+      required: false
+      selector:
+        date:
+    meal:
+      required: false
+      selector:
+        select:
+          custom_value: true
+          options:
+            - "I śniadanie"
+            - "II śniadanie"
+            - "Obiad"
+            - "Podwieczorek"
+            - "Kolacja"
+    diet_id:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 999
+          mode: box
+    dish_id:
+      required: false
+      selector:
+        text:
+    quantity:
+      required: false
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 5
+          mode: box
+    confirm: &confirm
+      required: false
+      default: false
+      selector:
+        boolean:
+
+rate_dish:
+  fields:
+    config_entry_id: *entry
+    title:
+      required: true
+      selector:
+        text:
+    rating:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 5
+          step: 0.5
+          mode: slider
+
+prepare_order:
+  fields:
+    config_entry_id: *entry
+    diet:
+      required: false
+      example: "Wybór Menu"
+      selector:
+        text:
+    kcal:
+      required: false
+      example: 2000
+      selector:
+        number:
+          min: 1000
+          max: 5000
+          step: 50
+          mode: box
+    meals: *meals
+    days:
+      required: true
+      example: 20
+      selector:
+        number:
+          min: 1
+          max: 99
+          mode: box
+    weekdays:
+      required: false
+      example: "wt-pt"
+      selector:
+        text:
+    start_date:
+      required: false
+      selector:
+        date:
+    confirm: *confirm
+
+get_promotions:
+  fields:
+    config_entry_id: *entry

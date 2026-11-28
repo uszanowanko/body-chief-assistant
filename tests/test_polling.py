@@ -16,6 +16,7 @@ from custom_components.bodychief.api import (
     BodyChiefAuthError,
 )
 from custom_components.bodychief.const import DEFAULT_SCAN_INTERVAL, MAX_BACKOFF_MULTIPLIER
+from custom_components.bodychief.gateway import GatewayAuthError
 
 
 @pytest.fixture
@@ -30,13 +31,13 @@ async def setup_entry(
 
 async def test_polls_slowly_by_default(hass: HomeAssistant, setup_entry) -> None:
     """A cloud service we do not own should not be polled every few minutes."""
-    interval = setup_entry.runtime_data.update_interval
+    interval = setup_entry.runtime_data.coordinator.update_interval
     assert interval >= DEFAULT_SCAN_INTERVAL
 
 
 async def test_interval_is_jittered(hass: HomeAssistant, setup_entry) -> None:
     """Successive intervals must not be identical."""
-    coordinator = setup_entry.runtime_data
+    coordinator = setup_entry.runtime_data.coordinator
     seen = set()
     for _ in range(20):
         coordinator._reschedule()
@@ -45,10 +46,10 @@ async def test_interval_is_jittered(hass: HomeAssistant, setup_entry) -> None:
 
 
 async def test_failures_back_off_and_recover(hass: HomeAssistant, setup_entry) -> None:
-    coordinator = setup_entry.runtime_data
+    coordinator = setup_entry.runtime_data.coordinator
     baseline = DEFAULT_SCAN_INTERVAL
 
-    coordinator.client.async_get_data.side_effect = BodyChiefApiError("down")
+    coordinator.client.legacy.async_get_data.side_effect = BodyChiefApiError("down")
     for _ in range(4):
         await coordinator.async_refresh()
     assert coordinator.update_interval > baseline * 2
@@ -58,16 +59,16 @@ async def test_failures_back_off_and_recover(hass: HomeAssistant, setup_entry) -
         await coordinator.async_refresh()
     assert coordinator.update_interval <= baseline * MAX_BACKOFF_MULTIPLIER + timedelta(hours=1)
 
-    coordinator.client.async_get_data.side_effect = None
+    coordinator.client.legacy.async_get_data.side_effect = None
     await coordinator.async_refresh()
     assert coordinator.update_interval < baseline * 2
 
 
 async def test_bad_credentials_stop_polling(
-    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client, mock_account
 ) -> None:
-    """Repeated failed logins are what trigger the captcha, so never retry."""
-    mock_client.async_get_data.side_effect = BodyChiefAuthError("Nieprawidłowy e-mail")
+    """A rejected new-shop session needs the user, so never retry on our own."""
+    mock_account.async_get_data.side_effect = GatewayAuthError("session revoked")
     config_entry.add_to_hass(hass)
 
     assert not await hass.config_entries.async_setup(config_entry.entry_id)
@@ -77,6 +78,23 @@ async def test_bad_credentials_stop_polling(
     assert any(
         flow["context"]["source"] == "reauth" for flow in hass.config_entries.flow.async_progress()
     )
+
+
+async def test_old_system_rejection_is_not_fatal(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client
+) -> None:
+    """The old system is being switched off; losing it must not break the entry."""
+    mock_client.async_get_data.side_effect = BodyChiefAuthError("Nieprawidłowy e-mail")
+    config_entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    client = config_entry.runtime_data.client
+    assert client.legacy_disabled_reason
+
+    calls = mock_client.async_get_data.call_count
+    await config_entry.runtime_data.coordinator.async_refresh()
+    assert mock_client.async_get_data.call_count == calls
 
 
 async def test_menu_pdf_is_cached_across_polls(order) -> None:

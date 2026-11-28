@@ -196,21 +196,13 @@ def test_menu_choice_deadline_follows_the_published_rule() -> None:
     warsaw = ZoneInfo("Europe/Warsaw")
 
     # Wednesday delivery -> Monday 18:00.
-    assert menu_choice_deadline(date(2026, 8, 26)) == datetime(
-        2026, 8, 24, 18, 0, tzinfo=warsaw
-    )
+    assert menu_choice_deadline(date(2026, 8, 26)) == datetime(2026, 8, 24, 18, 0, tzinfo=warsaw)
     # Monday delivery -> Saturday 14:00.
-    assert menu_choice_deadline(date(2026, 8, 31)) == datetime(
-        2026, 8, 29, 14, 0, tzinfo=warsaw
-    )
+    assert menu_choice_deadline(date(2026, 8, 31)) == datetime(2026, 8, 29, 14, 0, tzinfo=warsaw)
     # Tuesday delivery -> Sunday 14:00.
-    assert menu_choice_deadline(date(2026, 9, 1)) == datetime(
-        2026, 8, 30, 14, 0, tzinfo=warsaw
-    )
+    assert menu_choice_deadline(date(2026, 9, 1)) == datetime(2026, 8, 30, 14, 0, tzinfo=warsaw)
     # Saturday delivery -> Thursday 18:00.
-    assert menu_choice_deadline(date(2026, 9, 5)) == datetime(
-        2026, 9, 3, 18, 0, tzinfo=warsaw
-    )
+    assert menu_choice_deadline(date(2026, 9, 5)) == datetime(2026, 9, 3, 18, 0, tzinfo=warsaw)
 
 
 def test_is_last_choice_day_spans_only_the_closing_day() -> None:
