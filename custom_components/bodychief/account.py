@@ -121,6 +121,16 @@ def _int(value: Any) -> int | None:
         return None
 
 
+def _is_slim(plan: dict[str, Any]) -> bool:
+    """True when an active plan's days lack what the menu is built from."""
+    if str(plan.get("status")) not in ACTIVE_PLAN_STATUSES:
+        return False
+    days = plan.get("days")
+    if days is None:
+        return True
+    return any("configuration" not in d for d in days if isinstance(d, dict))
+
+
 def _kcal_of(day: dict[str, Any], plan: dict[str, Any]) -> int | None:
     for source in (day, day.get("base_product") or {}, plan, plan.get("variant") or {}):
         values = source.get("variant_option_values") or {}
@@ -227,13 +237,19 @@ class AccountClient:
 
         for raw_order in await self.async_raw_orders():
             plans = raw_order.get("diet_plans")
-            if plans is None or any("days" not in p for p in plans or []):
+            if plans is None or any(_is_slim(p) for p in plans or []):
+                # The order list carries trimmed days (no meals, product or
+                # price); only the single-order endpoint has the full shape.
                 try:
-                    raw_order = await self.async_raw_order(raw_order["id"])
+                    full = await self.async_raw_order(raw_order["id"])
                 except GatewayError as err:
-                    _LOGGER.debug("Order %s unavailable: %s", raw_order.get("id"), err)
+                    _LOGGER.warning("Order %s details unavailable: %s", raw_order.get("id"), err)
+                    full = {}
+                if full.get("diet_plans") is not None:
+                    raw_order = full
+                    plans = full["diet_plans"]
+                elif plans is None:
                     continue
-                plans = raw_order.get("diet_plans")
             for plan in plans or []:
                 if str(plan.get("status")) not in ACTIVE_PLAN_STATUSES:
                     continue
@@ -273,13 +289,20 @@ class AccountClient:
             return None
 
         product = plan.get("product") or {}
-        product_id = plan.get("product_id") or product.get("id")
+        base = next((d["base_product"] for d in raw_days if d.get("base_product")), {})
+        product_id = plan.get("product_id") or product.get("id") or base.get("id")
         known = products.get(product_id or "")
-        diet_id = _int(product.get("bc_diet_id")) or (known.diet_id if known else None)
+        diet_id = (
+            _int(product.get("bc_diet_id"))
+            or _int(base.get("bc_diet_id"))
+            or (known.diet_id if known else None)
+        )
         selectable = bool(
             product.get("has_selectable_menu", known.selectable_menu if known else False)
         )
-        title = product.get("title") or (known.title if known else "") or "Body Chief"
+        title = (
+            product.get("title") or base.get("title") or (known.title if known else "")
+        ) or "Body Chief"
         kcal = _kcal_of(raw_days[0], plan)
         order = Order(
             order_id=str(raw_order.get("id")),
@@ -346,6 +369,17 @@ class AccountClient:
                     is_default=not picked,
                 )
                 selections[slot] = dish_id if dish_id and (picked or menu_chosen) else "0"
+            if not meals:
+                # No configuration on the day: the diet's defaults get delivered.
+                for dish in options:
+                    if dish.default and dish.slot in MEAL_SLOTS and dish.slot not in meals:
+                        meals[dish.slot] = Meal(
+                            slot=dish.slot,
+                            name=MEAL_SLOTS[dish.slot],
+                            title=dish.title,
+                            is_default=True,
+                        )
+                        selections[dish.slot] = "0"
 
             addons = []
             for extra in raw.get("additional_meals") or []:
