@@ -121,6 +121,12 @@ def _int(value: Any) -> int | None:
         return None
 
 
+def _order_id(order: dict[str, Any]) -> str | None:
+    """The order list names it ``order_id``, the single-order endpoint ``id``."""
+    value = order.get("id") or order.get("order_id")
+    return str(value) if value else None
+
+
 def _is_slim(plan: dict[str, Any]) -> bool:
     """True when an active plan's days lack what the menu is built from."""
     if str(plan.get("status")) not in ACTIVE_PLAN_STATUSES:
@@ -240,11 +246,15 @@ class AccountClient:
             if plans is None or any(_is_slim(p) for p in plans or []):
                 # The order list carries trimmed days (no meals, product or
                 # price); only the single-order endpoint has the full shape.
-                try:
-                    full = await self.async_raw_order(raw_order["id"])
-                except GatewayError as err:
-                    _LOGGER.warning("Order %s details unavailable: %s", raw_order.get("id"), err)
+                if (order_id := _order_id(raw_order)) is None:
+                    _LOGGER.warning("Listed order without an id: %s", sorted(raw_order))
                     full = {}
+                else:
+                    try:
+                        full = await self.async_raw_order(order_id)
+                    except GatewayError as err:
+                        _LOGGER.warning("Order %s details unavailable: %s", order_id, err)
+                        full = {}
                 if full.get("diet_plans") is not None:
                     raw_order = full
                     plans = full["diet_plans"]
@@ -305,9 +315,9 @@ class AccountClient:
         ) or "Body Chief"
         kcal = _kcal_of(raw_days[0], plan)
         order = Order(
-            order_id=str(raw_order.get("id")),
+            order_id=str(_order_id(raw_order)),
             id_order_new=str(plan.get("id")),
-            order_count_id=str(raw_order.get("display_id") or raw_order.get("id")),
+            order_count_id=str(raw_order.get("display_id") or _order_id(raw_order)),
             city_id="",
             stan_id="",
             diet_name=f"{title} {kcal} kcal" if kcal else title,
