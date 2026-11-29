@@ -80,7 +80,7 @@ class FakeGateway:
         if path == "/server/store/customers/me/orders":
             plan = {"id": "dp1", "status": "new", "days": [self.listed_day]}
             return {
-                "orders": [{"id": "order_1", "display_id": 1953430, "diet_plans": [plan]}],
+                "orders": [{"order_id": "order_1", "display_id": 1953430, "diet_plans": [plan]}],
                 "count": 1,
             }
         if path == "/server/store/orders/order_1":

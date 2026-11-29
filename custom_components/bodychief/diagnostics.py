@@ -6,6 +6,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
+from .account import _order_id
 from .coordinator import BodyChiefConfigEntry
 
 # Day fields whose values say nothing about the person; everything else is
@@ -49,9 +50,11 @@ async def async_get_config_entry_diagnostics(
     if account is not None:
         try:
             for raw in (await account.async_raw_orders())[:3]:
-                full = await account.async_raw_order(raw["id"])
+                oid = _order_id(raw)
+                full = await account.async_raw_order(oid) if oid else {}
                 orders.append(
                     {
+                        "keys": sorted(raw),
                         "status": raw.get("status"),
                         "listed": [_shape_plan(p) for p in raw.get("diet_plans") or []],
                         "detail": [_shape_plan(p) for p in full.get("diet_plans") or []],
